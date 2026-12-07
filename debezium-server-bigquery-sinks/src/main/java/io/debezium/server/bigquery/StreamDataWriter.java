@@ -2,6 +2,8 @@ package io.debezium.server.bigquery;
 
 import com.google.api.gax.core.FixedExecutorProvider;
 import com.google.api.gax.retrying.RetrySettings;
+import com.google.api.gax.rpc.ApiException;
+import com.google.api.gax.rpc.StatusCode;
 import com.google.cloud.bigquery.BigQueryException;
 import com.google.cloud.bigquery.storage.v1.AppendRowsRequest;
 import com.google.cloud.bigquery.storage.v1.AppendRowsResponse;
@@ -14,6 +16,7 @@ import com.google.protobuf.Descriptors.DescriptorValidationException;
 import com.google.rpc.Status;
 import io.debezium.DebeziumException;
 import org.json.JSONArray;
+import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.threeten.bp.Duration;
@@ -107,7 +110,7 @@ public class StreamDataWriter {
       if (response.hasError()) {
         throw createDebeziumExceptionFromResponseError(response);
       }
-      recreateCount.set(0);
+      resetRecreateCount();
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw createDebeziumExceptionFromException(e);
@@ -123,6 +126,15 @@ public class StreamDataWriter {
       }
     }
     return streamWriter.append(data);
+  }
+
+  void appendPipelined(List<JSONObject> rows, int maxInFlight) {
+    BoundedAppendPipeline.append(rows, maxInFlight, this::appendAsync);
+    resetRecreateCount();
+  }
+
+  void resetRecreateCount() {
+    recreateCount.set(0);
   }
 
   static DebeziumException createDebeziumExceptionFromResponseError(AppendRowsResponse response) {
@@ -183,6 +195,12 @@ public class StreamDataWriter {
         client.getWriteStream(streamName);
         LOGGER.info("Stream is available for writing {} ", streamName);
         return;
+      } catch (ApiException e) {
+        if (e.getStatusCode().getCode() == StatusCode.Code.NOT_FOUND) {
+          LOGGER.warn("Stream {} does not exist", streamName);
+        } else {
+          LOGGER.warn("Error checking if stream exists for {}: {}", streamName, e.getMessage());
+        }
       } catch (BigQueryException e) {
         if (e.getCode() == 404) {
           LOGGER.warn("Stream {} does not exist", streamName);
