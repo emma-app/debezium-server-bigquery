@@ -44,3 +44,8 @@ jobs:
 
       - name: Build with Maven
         run: mvn -B --no-transfer-progress clean package -Passembly --file pom.xml
+
+      # The Dockerfile builds the CockroachDB connector from source, so the
+      # image has to be built here too, not only when it is published.
+      - name: Build the image
+        run: docker build --tag debezium-server-bigquery:ci .
