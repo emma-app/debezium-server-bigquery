@@ -29,7 +29,6 @@
                 <exclude>org.apache.kafka:connect-file:*</exclude>
                 <exclude>org.glassfish.jersey.*:*:*</exclude>
                 <exclude>org.eclipse.jetty:*:*</exclude>
-                <exclude>org.apache.maven:*:*</exclude>
             </excludes>
         </dependencySet>
     </dependencySets>
