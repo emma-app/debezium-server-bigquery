@@ -50,7 +50,7 @@ public class ChangeSequenceBatchDeduplicator implements BatchDeduplicator {
     events.forEach(e -> {
       if (e.key() == null || e.key().isNull()) {
         throw new DebeziumException("Cannot deduplicate data with null key! destination:'"
-            + e.destination() + "' event: '" + (e.value() != null ? e.value().toString() : "null") + "'");
+            + e.destination() + "'");
       }
       deduplicatedEvents.merge(e.key(), e, (oldValue, newValue) -> {
         int comparison = ChangeSequenceNumber.from(oldValue.value(), connectorClass)

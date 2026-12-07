@@ -36,7 +36,7 @@ public class RetainLastBatchDeduplicator implements BatchDeduplicator {
     for (RecordConverter e : events) {
       if (e.key() == null || e.key().isNull()) {
         throw new DebeziumException("Cannot deduplicate data with null key! destination:'"
-            + e.destination() + "' event: '" + (e.value() != null ? e.value().toString() : "null") + "'");
+            + e.destination() + "'");
       }
       deduplicatedEvents.put(e.key(), e);
     }
