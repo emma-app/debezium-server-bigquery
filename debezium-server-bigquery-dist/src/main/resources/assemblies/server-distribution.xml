@@ -12,7 +12,6 @@
           xsi:schemaLocation="http://maven.apache.org/plugins/maven-assembly-plugin/assembly/1.1.2 http://maven.apache.org/xsd/assembly-1.1.2.xsd">
     <id>distribution</id>
     <formats>
-        <!--    <format>tar.gz</format>-->
         <format>zip</format>
     </formats>
     <includeBaseDirectory>false</includeBaseDirectory>
@@ -30,7 +29,6 @@
                 <exclude>org.apache.kafka:connect-file:*</exclude>
                 <exclude>org.glassfish.jersey.*:*:*</exclude>
                 <exclude>org.eclipse.jetty:*:*</exclude>
-                <exclude>org.apache.maven:*:*</exclude>
             </excludes>
         </dependencySet>
     </dependencySets>
