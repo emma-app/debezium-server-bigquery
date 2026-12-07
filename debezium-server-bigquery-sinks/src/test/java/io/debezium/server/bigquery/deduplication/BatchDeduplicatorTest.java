@@ -231,24 +231,14 @@ class BatchDeduplicatorTest {
   }
 
   @Test
-  void rejectsNullKey() throws Exception {
-    TimestampAndOpBatchDeduplicator tsOpDedup = new TimestampAndOpBatchDeduplicator();
-    ChangeSequenceBatchDeduplicator changeSeqDedup = new ChangeSequenceBatchDeduplicator();
-    RetainLastBatchDeduplicator retainLastDedup = new RetainLastBatchDeduplicator();
+  void rejectsNullKeyWithoutIncludingRowData() {
+    JsonNode value = MAPPER.createObjectNode().put("privateField", "sensitive-value");
+    StreamRecordConverter record = new StreamRecordConverter("dest", value, null, null, null, null);
 
-    JsonNode value = MAPPER.readTree("{\"id\":1}");
-    StreamRecordConverter nullKeyRecord = new StreamRecordConverter("dest", value, null, null, null, null);
-
-    DebeziumException ex1 = assertThrows(DebeziumException.class, () ->
-        tsOpDedup.deduplicate(List.of(nullKeyRecord)));
-    assertTrue(ex1.getMessage().contains("Cannot deduplicate data with null key!"));
-
-    DebeziumException ex2 = assertThrows(DebeziumException.class, () ->
-        changeSeqDedup.deduplicate(List.of(nullKeyRecord)));
-    assertTrue(ex2.getMessage().contains("Cannot deduplicate data with null key!"));
-
-    DebeziumException ex3 = assertThrows(DebeziumException.class, () ->
-        retainLastDedup.deduplicate(List.of(nullKeyRecord)));
-    assertTrue(ex3.getMessage().contains("Cannot deduplicate data with null key!"));
+    for (BatchDeduplicator deduplicator : List.of(new TimestampAndOpBatchDeduplicator(),
+        new ChangeSequenceBatchDeduplicator(), new RetainLastBatchDeduplicator())) {
+      DebeziumException error = assertThrows(DebeziumException.class, () -> deduplicator.deduplicate(List.of(record)));
+      assertEquals("Cannot deduplicate data with null key! destination:'dest'", error.getMessage());
+    }
   }
 }
